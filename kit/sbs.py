@@ -80,6 +80,14 @@ def person(c,x,y,s=1,face=1,coat='#2B4390',legs='#5A6078',hat='tricorne',hair='#
         ell(c,-30,-352,40,62,hair);ell(c,0,-368,58,58,SKIN)
         poly(c,[(-52,-408),(-62,-478),(-28,-446),(0,-494),(28,-446),(62,-478),(52,-408)],YEL)
         for q in(-30,0,30): ell(c,q,-424,7,7,RED,3)
+    elif hat=='helmet':
+        c.new_path();c.arc(0,-380,66,math.pi,2*math.pi);c.close_path();fs(c,hatcol);rrect(c,-74,-392,148,20,8,hatcol,5);line(c,[(34,-380),(34,-345)],10,hatcol)
+    elif hat=='tophat':
+        rrect(c,-46,-530,92,112,8,hatcol);rrect(c,-80,-424,160,20,9,hatcol);c.rectangle(-46,-448,92,20);fs(c,trim,3)
+    elif hat=='cap':
+        ell(c,-6,-418,74,30,hatcol);line(c,[(-50,-432),(-86,-476)],9,trim)
+    elif hat=='short':
+        c.new_path();c.arc(0,-374,63,math.pi*1.02,math.pi*1.95);c.close_path();fs(c,hair)
     for ex in(12,40):
         if blink: line(c,[(ex-8,-374),(ex+8,-374)],5)
         else: c.arc(ex,-374,7,0,7);c.set_source_rgb(*INK);c.fill()
@@ -159,3 +167,56 @@ def render(draw,dur,audio,out,jobs=2):
     with get_context('fork').Pool(jobs) as pool: pool.map(_part,P)
     open('/tmp/l.txt','w').write(''.join(f"file '/tmp/p{i}.mp4'\n" for i in range(jobs)))
     subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','/tmp/l.txt','-i',audio,'-c:v','copy','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',out],check=True)
+
+def bucket(c,x,y,s=1,rot=0):
+    """wooden bucket, base centre at (x,y)"""
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s)
+    c.new_path();c.arc(0,-150,92,math.pi,2*math.pi);c.set_source_rgb(*INK);c.set_line_width(18);c.stroke_preserve();c.set_source_rgb(*rgb('#9AA0AC'));c.set_line_width(8);c.stroke()
+    poly(c,[(-100,-150),(100,-150),(78,0),(-78,0)],'#A86F3D')
+    for q in(-50,0,50): line(c,[(q,-146),(q*.8,-4)],4)
+    for yy,w in((-118,96),(-36,84)): c.rectangle(-w,yy,2*w,18);fs(c,'#9AA0AC',5)
+    ell(c,0,-150,100,20,'#6E4628');c.restore()
+def castle(c,x,y,s=1,col='#C9C2B4',flag=RED):
+    c.save();c.translate(x,y);c.scale(s,s)
+    c.rectangle(-190,-260,380,260);fs(c,col)
+    for q in range(5): c.rectangle(-190+q*84,-300,44,42);fs(c,col)
+    for q in(-230,150):
+        c.rectangle(q,-380,90,380);fs(c,col)
+        for i in range(2): c.rectangle(q+i*56,-420,34,42);fs(c,col)
+        rrect(c,q+30,-310,30,70,14,'#3C3A55',5)
+    c.new_path();c.move_to(-55,0);c.line_to(-55,-110);c.arc(0,-110,55,math.pi,2*math.pi);c.line_to(55,0);c.close_path();fs(c,'#5A3820')
+    line(c,[(0,-300),(0,-470)],8);poly(c,[(4,-470),(110,-435),(4,-400)],flag);c.restore()
+def tomato(c,x,y,r):
+    ell(c,x,y,r*1.08,r*.95,'#E5402F');c.save();c.translate(x,y-r*.8)
+    for i in range(5): q=math.pi*(.1+.2*i);poly(c,[(-r*.12,0),(math.cos(q)*r*.6,math.sin(q)*r*.32-r*.08),(r*.12,0)],'#4C9A4B',4)
+    line(c,[(0,0),(r*.08,-r*.32)],9,'#356E36');c.restore()
+def bottle(c,x,y,s=1,label='',col='#E5402F',sub=None):
+    """bottle, base centre at (x,y), 420px tall"""
+    c.save();c.translate(x,y);c.scale(s,s)
+    rrect(c,-42,-420,84,60,10,'#F4F0E6');rrect(c,-34,-364,68,90,8,col);rrect(c,-110,-300,220,300,46,col);rrect(c,-100,-225,200,150,10,'#F8ECD0')
+    text(c,label,0,-165 if sub else -150,60,'#17171C',0,maxw=180)
+    if sub: text(c,sub,0,-110,34,'#8A3A2A',0,maxw=175)
+    c.restore()
+class Story:
+    """lines: [(caption, spoken or None)]; scenes: [(line index, draw(c,t,story))]. Times: st.S[i]; st.when('word',from_time)."""
+    def __init__(self,name,lines,scenes,src,src_from,pops=()):
+        self.d='/tmp/sbs_'+name;os.makedirs(self.d,exist_ok=True);import hashlib
+        key=hashlib.md5(json.dumps(lines).encode()).hexdigest()[:8];tj=f'{self.d}/{key}.json';self.v=f'{self.d}/{key}.wav'
+        if not os.path.exists(tj): T=voice(lines,self.v);json.dump(T,open(tj,'w'))
+        T=json.load(open(tj));self.S=[x[0] for x in T];self.dur=round(T[-1][1]+1,2);self.cap=[q for x in T for q in chunks(x[2],x[0],x[1])]
+        self.scenes=[(self.S[i],f) for i,f in scenes];self.src=src;self.sf=self.S[src_from];self.pops=[self.S[i]+.1 for i in pops]
+    def when(self,w,after=0): return next(a for a,b,s in self.cap if a>=after-.01 and w.lower() in s.lower())
+    def draw(self,c,t):
+        [f for s,f in self.scenes if s-.05<=t][-1](c,t,self);caption(c,[s for a,b,s in self.cap if a<=t+.001][-1])
+        if t>=self.sf: sources(c,self.src)
+    def run(self,argv):
+        print('duration',self.dur,'lines',[round(x,1) for x in self.S])
+        if 'full' in argv:
+            mix(self.v,self.d+'/a.wav',self.dur,pops=[s+.1 for s,_ in self.scenes]+self.pops);render(self.draw,self.dur,self.d+'/a.wav',argv[-1])
+        else:
+            E=self.S[1:]+[self.dur];ts=[]
+            for a,b in zip(self.S,E): ts+=[a+(b-a)*.82]
+            for f in os.listdir(self.d):
+                if f.endswith('.png'): os.remove(f'{self.d}/{f}')
+            for i,t in enumerate(ts): frame(self.draw,t).write_to_png(f'{self.d}/k{i:02d}.png')
+            n=(len(ts)+1)//2;subprocess.run(['ffmpeg','-v','error','-y','-i',self.d+'/k%02d.png','-vf',f'scale=300:-1,tile={n}x2','-frames:v','1',self.d+'/sheet.png']);print(self.d+'/sheet.png')
