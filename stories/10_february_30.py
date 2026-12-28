@@ -121,9 +121,7 @@ def I(c,t):
 SC=[(S[0],A),(S[2],B),(S[4],Cc),(S[5],Dd),(S[7],Ee),(S[8],F),(S[10],G),(S[11],Hh),(S[13],I)]
 def draw(c,t):
     [f for s,f in SC if s-.05<=t][-1](c,t)
-    for a,b,s in CAP:
-        if a<=t<b+.14: q=s
-    if t<CAP[-1][1]+1: caption(c,q)
+    caption(c,[s for a,b,s in CAP if a<=t+.001][-1])
     if t>=S[11]: sources(c,SRC)
 if __name__=='__main__':
     print(DUR,[round(x,1) for x in S])
