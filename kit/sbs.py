@@ -1,0 +1,161 @@
+"""Strange But Sourced drawing kit: 1080x1920 flat cartoon style, Kokoro am_michael voice."""
+import cairocffi as C, math, random, subprocess, json, os, re
+import numpy as np
+W,H,FPS=1080,1920,30
+INK=(.06,.06,.08);YEL='#FFC928';RED='#FF6B57';WHITE='#FFFFFF';SKIN='#F5CBA7'
+def rgb(c):
+    if isinstance(c,tuple): return c
+    c=c.lstrip('#');return tuple(int(c[i:i+2],16)/255 for i in(0,2,4))
+def ease(x): x=min(1,max(0,x));return 1-(1-x)**3
+def pop(t,d=.32):
+    x=min(1,max(0,t/d));return 0 if x<=0 else 1+2.2*(x-1)**3+1.2*(x-1)**2
+def fs(c,fill,lw=6):
+    if fill is not None: c.set_source_rgb(*rgb(fill));c.fill_preserve()
+    if lw: c.set_source_rgb(*INK);c.set_line_width(lw);c.set_line_join(C.LINE_JOIN_ROUND);c.set_line_cap(C.LINE_CAP_ROUND);c.stroke()
+    c.new_path()
+def poly(c,p,fill,lw=6):
+    c.new_path();[c.line_to(*q) for q in p];c.close_path();fs(c,fill,lw)
+def rrect(c,x,y,w,h,r,fill,lw=6):
+    c.new_path();c.arc(x+w-r,y+r,r,-math.pi/2,0);c.arc(x+w-r,y+h-r,r,0,math.pi/2);c.arc(x+r,y+h-r,r,math.pi/2,math.pi);c.arc(x+r,y+r,r,math.pi,1.5*math.pi);c.close_path();fs(c,fill,lw)
+def ell(c,x,y,rx,ry,fill,lw=6):
+    c.new_path();c.save();c.translate(x,y);c.scale(rx,ry);c.arc(0,0,1,0,2*math.pi);c.restore();fs(c,fill,lw)
+def line(c,pts,w,col=INK):
+    c.new_path();[c.line_to(*p) for p in pts];c.set_source_rgb(*rgb(col));c.set_line_width(w);c.set_line_cap(C.LINE_CAP_ROUND);c.set_line_join(C.LINE_JOIN_ROUND);c.stroke()
+def limb(c,pts,w,col): line(c,pts,w+12);line(c,pts,w,col)
+def text(c,s,x,y,size,fill=WHITE,stroke=None,font='Anton',scale=1,rot=0,maxw=1000,bold=False):
+    if scale<=0: return
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(scale,scale)
+    c.select_font_face(font,C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_BOLD if bold else C.FONT_WEIGHT_NORMAL);c.set_font_size(size)
+    e=c.text_extents(s)
+    if e[2]>maxw: c.set_font_size(size*maxw/e[2]);e=c.text_extents(s)
+    c.new_path();c.move_to(-e[2]/2-e[0],size*.38);c.text_path(s)
+    if stroke is None: stroke=size*.17
+    if stroke: c.set_source_rgb(*INK);c.set_line_width(stroke);c.set_line_join(C.LINE_JOIN_ROUND);c.stroke_preserve()
+    c.set_source_rgb(*rgb(fill));c.fill();c.restore()
+def headline(c,s,t,y=470,size=190,fill=YEL,rot=0): text(c,s,W/2,y,size,fill,scale=pop(t),rot=rot,maxw=960)
+def sky(c,a,b):
+    g=C.LinearGradient(0,0,0,H);g.add_color_stop_rgb(0,*rgb(a));g.add_color_stop_rgb(.65,*rgb(b));c.set_source(g);c.paint()
+def ground(c,col,y=1180): c.rectangle(-10,y,W+20,H-y+20);fs(c,col)
+def cloud(c,x,y,s=1):
+    c.set_source_rgb(1,1,1)
+    for dx,dy,r in((-70,0,42),(0,-28,64),(68,0,44)): c.arc(x+dx*s,y+dy*s,r*s,0,7);c.fill()
+    c.rectangle(x-72*s,y-5*s,142*s,47*s);c.fill()
+def mountain(c,x,y,w,h,col):
+    poly(c,[(x-w/2,y),(x,y-h),(x+w/2,y)],col);k=.32
+    poly(c,[(x,y-h),(x+w/2*k,y-h+h*k),(x+w*.06,y-h*(1-k)-h*.05),(x,y-h*(1-k)+h*.08),(x-w*.07,y-h*(1-k)-h*.05),(x-w/2*k,y-h+h*k)],WHITE)
+def tree(c,x,y,s=1,col='#2B6B52'):
+    c.rectangle(x-14*s,y-50*s,28*s,60*s);fs(c,'#6E4628')
+    for i in range(3): ww=(115-26*i)*s;yy=y-40*s-i*82*s;poly(c,[(x-ww,yy),(x,yy-135*s),(x+ww,yy)],col)
+def person(c,x,y,s=1,face=1,coat='#2B4390',legs='#5A6078',hat='tricorne',hair='#5B3A21',mouth='smile',must=False,walk=None,arm=None,arm2=None,dress=None,blink=False,trim=YEL,hatcol='#22252F',bob=0):
+    """feet at (x,y); about 490px tall at s=1. face 1=right, -1=left. arm=(dx,dy) hand target."""
+    c.save();c.translate(x,y);c.scale(face*s,s)
+    sw=0 if walk is None else math.sin(walk)*34
+    if dress:
+        poly(c,[(-52,-300),(52,-300),(118,-8),(-118,-8)],dress)
+    else:
+        for d,o in((-sw,-24),(sw,24)):
+            limb(c,[(o*.8,-130),(o+d,-22)],34,legs);ell(c,o+d+10,-12,34,16,'#1B1718')
+    c.translate(0,-bob)
+    if arm2 is None: arm2=(-78,-160)
+    limb(c,[(-46,-285),(-76,-225),arm2],30,dress or coat);ell(c,arm2[0],arm2[1],17,17,SKIN,5)
+    if not dress:
+        poly(c,[(-52,-312),(52,-312),(68,-115),(-68,-115)],coat)
+        for i in range(3): ell(c,22,-280+i*36,6,6,trim,3)
+        c.rectangle(-65,-176,130,18);fs(c,'#17171C',3);c.rectangle(4,-180,24,26);fs(c,trim,4)
+    else: poly(c,[(-52,-312),(52,-312),(46,-200),(-46,-200)],dress)
+    if arm is None: arm=(78,-165)
+    limb(c,[(38,-285),((38+arm[0])/2+18,(-285+arm[1])/2+22),arm],30,dress or coat);ell(c,arm[0],arm[1],18,18,SKIN,5)
+    if hat in('bride','wig'):
+        ell(c,-14,-368,66,72,hair)
+    ell(c,0,-368,60,60,SKIN)
+    if hat=='bride':
+        c.new_path();c.arc(0,-374,62,math.pi*1.02,math.pi*1.92);c.close_path();fs(c,hair)
+        poly(c,[(-34,-425),(-44,-470),(-18,-446),(0,-482),(18,-446),(44,-470),(34,-425)],YEL)
+    elif hat=='wig':
+        c.new_path();c.arc(0,-374,62,math.pi*1.0,math.pi*1.85);c.close_path();fs(c,hair)
+    elif hat=='tricorne':
+        c.new_path();c.move_to(-92,-402);c.curve_to(-60,-392,60,-392,96,-408);c.curve_to(74,-470,40,-462,6,-476);c.curve_to(-34,-462,-74,-470,-92,-402);c.close_path();fs(c,hatcol)
+        line(c,[(-72,-414),(0,-406),(76,-418)],7,trim)
+    elif hat=='crown':
+        ell(c,-30,-352,40,62,hair);ell(c,0,-368,58,58,SKIN)
+        poly(c,[(-52,-408),(-62,-478),(-28,-446),(0,-494),(28,-446),(62,-478),(52,-408)],YEL)
+        for q in(-30,0,30): ell(c,q,-424,7,7,RED,3)
+    for ex in(12,40):
+        if blink: line(c,[(ex-8,-374),(ex+8,-374)],5)
+        else: c.arc(ex,-374,7,0,7);c.set_source_rgb(*INK);c.fill()
+    c.new_path()
+    if mouth=='smile': c.arc(26,-350,16,.2,math.pi-.2)
+    elif mouth=='sad': c.arc_negative(26,-326,16,-.2,math.pi+.2)
+    elif mouth=='flat': c.move_to(12,-340);c.line_to(42,-340)
+    if mouth in('smile','sad','flat'): c.set_source_rgb(*INK);c.set_line_width(5);c.stroke()
+    if mouth=='open': ell(c,28,-336,12,14,'#7A2222',4)
+    if must: ell(c,14,-350,16,8,'#4A2C1A',3);ell(c,40,-350,16,8,'#4A2C1A',3)
+    c.restore()
+def calpage(c,x,y,w,top,big,scale=1,rot=0,col='#E8463F',bigcol='#17171C',sub=None):
+    if scale<=0:return
+    h=w*1.08;c.save();c.translate(x,y);c.rotate(rot);c.scale(scale,scale)
+    rrect(c,-w/2,-h/2,w,h,20,WHITE);c.save();c.rectangle(-w/2,-h/2,w,h*.3);c.clip();rrect(c,-w/2,-h/2,w,h,20,col);c.restore();line(c,[(-w/2,-h*.2),(w/2,-h*.2)],6)
+    for q in(-.27,.27): line(c,[(q*w,-h/2-18),(q*w,-h/2+18)],16);line(c,[(q*w,-h/2-18),(q*w,-h/2+18)],6,'#AAAABB')
+    text(c,top,0,-h*.345,w*.19,WHITE,w*.03,maxw=w*.86);text(c,big,0,h*.12,w*.52,bigcol,0,maxw=w*.8)
+    if sub: text(c,sub,0,h*.42,w*.1,'#555555',0,maxw=w*.85)
+    c.restore()
+def burst(c,x,y,a,b,t=0,n=14):
+    c.set_source_rgb(*rgb(a));c.paint();c.set_source_rgb(*rgb(b))
+    for i in range(n):
+        q=2*math.pi*i/n+t*.12;c.move_to(x,y);c.line_to(x+2200*math.cos(q),y+2200*math.sin(q));c.line_to(x+2200*math.cos(q+math.pi/n),y+2200*math.sin(q+math.pi/n));c.close_path();c.fill()
+_R=random.Random(4);_S=[(_R.random()*W,_R.random()*H,_R.uniform(4,10),_R.uniform(90,190)) for _ in range(70)]
+def snow(c,t):
+    c.set_source_rgba(1,1,1,.95)
+    for x,y,r,v in _S: c.arc((x+math.sin(t+y)*20)%W,(y+v*t)%H,r,0,7);c.fill()
+def caption(c,s): text(c,s.upper(),W/2,1455,112,WHITE,24,maxw=940)
+def sources(c,s): text(c,'Sources: '+s,W/2,1565,31,WHITE,7,font='Inter',bold=True,maxw=960)
+
+def chunks(line,t0,t1,n=17):
+    """caption chunks, timed by letter count inside the spoken line"""
+    out=[];cur=''
+    for w in line.split():
+        if cur and(len(cur)+1+len(w)>n or cur[-1] in'.?!'): out.append(cur);cur=w
+        else: cur=(cur+' '+w).strip()
+    out.append(cur)
+    if len(out)>1 and len(out[-1])<8 and out[-2][-1] not in'.?!':
+        ws=out[-2].split()
+        if len(ws)>1: out[-1]=ws[-1]+' '+out[-1];out[-2]=' '.join(ws[:-1])
+    L=[len(re.sub(r'\d',"xxxx",q))+2 for q in out];r=[];t=t0
+    for q,l in zip(out,L): d=(t1-t0)*l/sum(L);r.append((t,t+d,q.rstrip('.,')));t+=d
+    return r
+def voice(lines,out,model=os.environ.get('KOKORO','/home/claude/tts'),speed=1.12,gap=.14):
+    """lines: [(caption, spoken or None)] -> [[start,end,caption]]"""
+    import soundfile as sf;from kokoro_onnx import Kokoro
+    k=Kokoro(model+'/kokoro-v1.0.onnx',model+'/voices-v1.0.bin');A=[];T=[];t=0
+    for cap,sp in lines:
+        a,sr=k.create(sp or cap,voice='am_michael',speed=speed,lang='en-us');i=np.where(abs(a)>.01)[0];a=a[max(0,i[0]-300):i[-1]+1400]
+        T.append([t,t+len(a)/sr,cap]);A+=[a,np.zeros(int(sr*gap))];t+=len(a)/sr+gap
+    sf.write(out,np.concatenate(A),sr);return T
+def mix(voicef,out,dur,pops=(),chords=((57,60,64),(53,57,60),(55,59,62),(52,55,59)),beat=.5):
+    """original plucked bed + pops, under the voice"""
+    import soundfile as sf
+    sr=48000;n=int(dur*sr);b=np.zeros(n+sr)
+    def add(t,f,a,d):
+        i=int(t*sr)
+        if i>=n:return
+        q=np.arange(int(.6*sr))/sr;s=a*np.exp(-q*d)*(np.sin(2*np.pi*f*q)+.35*np.sin(4*np.pi*f*q)*np.exp(-q*6));e=min(len(b),i+len(s));b[i:e]+=s[:e-i]
+    for j in range(int(dur/beat*2)):
+        ch=chords[(j//16)%len(chords)];t=j*beat/2
+        if j%4==0: add(t,440*2**((ch[0]-12-69)/12),.075,5)
+        if j%4==2 or j%8==5: [add(t,440*2**((m-69)/12),.028,9) for m in ch]
+    for t in pops:
+        i=int(t*sr);q=np.arange(int(.09*sr))/sr;s=.13*np.exp(-q*45)*np.sin(2*np.pi*(380*q+2600*q*q));b[i:i+len(s)]+=s
+    sf.write('/tmp/bed.wav',b[:n],sr)
+    subprocess.run(['ffmpeg','-v','error','-y','-i',voicef,'-i','/tmp/bed.wav','-filter_complex',f'[0]aresample=48000,apad[a];[a][1]amix=2:normalize=0,atrim=0:{dur},loudnorm=I=-15.5:TP=-1.5:LRA=7,aresample=48000,afade=t=out:st={dur-.3:.2f}:d=0.3','-ac','1','-c:a','pcm_s16le',out],check=True)
+def frame(draw,t):
+    s=C.ImageSurface(C.FORMAT_RGB24,W,H);c=C.Context(s);draw(c,t);return s
+def _part(a):
+    draw,t0,n,out=a;p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr0','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-threads','1','-crf','18','-preset','veryfast','-pix_fmt','yuv420p',out],stdin=subprocess.PIPE)
+    for i in range(n): p.stdin.write(bytes(frame(draw,t0+i/FPS).get_data()))
+    p.stdin.close();assert p.wait()==0
+def render(draw,dur,audio,out,jobs=2):
+    from multiprocessing import get_context
+    N=round(dur*FPS);k=N//jobs+1;P=[(draw,i*k/FPS,min(k,N-i*k),f'/tmp/p{i}.mp4') for i in range(jobs)]
+    with get_context('fork').Pool(jobs) as pool: pool.map(_part,P)
+    open('/tmp/l.txt','w').write(''.join(f"file '/tmp/p{i}.mp4'\n" for i in range(jobs)))
+    subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i','/tmp/l.txt','-i',audio,'-c:v','copy','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',out],check=True)
