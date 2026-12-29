@@ -119,7 +119,7 @@ def caption(c,s): text(c,s.upper(),W/2,1455,112,WHITE,24,maxw=940)
 def sources(c,s): text(c,'Sources: '+s,W/2,1565,31,WHITE,7,font='Inter',bold=True,maxw=960)
 
 def chunks(line,t0,t1,n=17):
-    """caption chunks, timed by letter count inside the spoken line"""
+    """caption chunks, timed by letter count inside the spoken line; write Mrs._Name to keep words together"""
     out=[];cur=''
     for w in line.split():
         if cur and(len(cur)+1+len(w)>n or cur[-1] in'.?!'): out.append(cur);cur=w
@@ -129,7 +129,7 @@ def chunks(line,t0,t1,n=17):
         ws=out[-2].split()
         if len(ws)>1: out[-1]=ws[-1]+' '+out[-1];out[-2]=' '.join(ws[:-1])
     L=[len(re.sub(r'\d',"xxxx",q))+2 for q in out];r=[];t=t0
-    for q,l in zip(out,L): d=(t1-t0)*l/sum(L);r.append((t,t+d,q.rstrip('.,')));t+=d
+    for q,l in zip(out,L): d=(t1-t0)*l/sum(L);r.append((t,t+d,q.rstrip('.,').replace('_',' ')));t+=d
     return r
 def voice(lines,out,model=os.environ.get('KOKORO','/home/claude/tts'),speed=1.12,gap=.14):
     """lines: [(caption, spoken or None)] -> [[start,end,caption]]"""
@@ -220,3 +220,50 @@ class Story:
                 if f.endswith('.png'): os.remove(f'{self.d}/{f}')
             for i,t in enumerate(ts): frame(self.draw,t).write_to_png(f'{self.d}/k{i:02d}.png')
             n=(len(ts)+1)//2;subprocess.run(['ffmpeg','-v','error','-y','-i',self.d+'/k%02d.png','-vf',f'scale=300:-1,tile={n}x2','-frames:v','1',self.d+'/sheet.png']);print(self.d+'/sheet.png')
+
+# --- props added with story 13 (after Story so older stories are unaffected) ---
+def win(c,x,y,w,h,glass='#BFE0EA'):
+    """sash window, top-left at (x,y)"""
+    c.rectangle(x,y,w,h);fs(c,glass);line(c,[(x+w/2,y),(x+w/2,y+h)],6,'#F6F1E6');line(c,[(x,y+h/2),(x+w,y+h/2)],6,'#F6F1E6');c.rectangle(x,y,w,h);fs(c,None,8);c.rectangle(x-8,y+h,w+16,16);fs(c,'#EFE6D3',5)
+def townhouse(c,x,y,s=1,num='54',col='#C9835F',door='#2F6B57',glass='#BFE0EA',opened=False,step=True):
+    """Georgian terrace house, base centre at (x,y), 460 wide, 660 tall"""
+    c.save();c.translate(x,y);c.scale(s,s);c.rectangle(-230,-640,460,640);fs(c,col)
+    c.set_source_rgba(0,0,0,.10)
+    for r in range(18):
+        for k in range(6): c.rectangle(-222+k*80+(r%2)*36,-628+r*35,44,8);c.fill()
+    c.rectangle(-244,-672,488,36);fs(c,'#EFE6D3');c.rectangle(-230,-350,460,16);fs(c,'#EFE6D3',5)
+    for q in(-190,-45,100): win(c,q,-580,90,170,glass)
+    for q in(-200,112): win(c,q,-270,88,150,glass)
+    c.new_path();c.arc(0,-250,72,math.pi,2*math.pi);c.close_path();fs(c,'#F6E3A8' if opened else glass);line(c,[(0,-250),(0,-318)],5)
+    c.rectangle(-72,-250,144,250);fs(c,'#33251F' if opened else door)
+    if not opened:
+        for dx in(-54,8):
+            for yy,hh in((-160,60),(-80,62)): c.rectangle(dx,yy,46,hh);fs(c,None,4)
+        text(c,num,0,-205,58,YEL,9);ell(c,54,-112,8,8,YEL,4)
+    if step: c.rectangle(-95,-14,190,20);fs(c,'#EFE6D3',5)
+    c.restore()
+def envelope(c,x,y,s=1,rot=0,seal=RED):
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);rrect(c,-90,-58,180,116,8,'#FFF6DF');line(c,[(-86,-54),(0,14),(86,-54)],5);ell(c,0,14,19,19,seal,5);c.restore()
+def cake(c,x,y,s=1):
+    """tiered wedding cake, base centre at (x,y)"""
+    c.save();c.translate(x,y);c.scale(s,s);ell(c,0,0,130,18,'#C9D0DC')
+    for w,yy,h in((105,-80,80),(74,-150,70),(44,-210,60)):
+        rrect(c,-w,yy,2*w,h,10,'#FFFDF6')
+        for i in range(int(w/22)): c.new_path();c.arc(-w+22+i*44 if w>44 else -22+i*44,yy+6,20,0,math.pi);c.close_path();fs(c,'#F7B6C2',4)
+    ell(c,0,-226,17,17,RED,5);c.restore()
+def pipeorgan(c,x,y,s=1):
+    c.save();c.translate(x,y);c.scale(s,s);rrect(c,-180,-330,360,330,14,'#7A4A2A')
+    for i in range(9):
+        h=150+abs(4-i)*-18+70;q=-150+i*37.5;rrect(c,q-14,-350-(h-150),28,h+20,12,'#E9C04A',5);c.rectangle(q-6,-165,12,16);fs(c,'#17171C',0)
+    c.rectangle(-190,-130,380,26);fs(c,'#F8F4EA')
+    for i in range(14): c.rectangle(-178+i*27,-130,9,15);c.set_source_rgb(*INK);c.fill()
+    c.restore()
+def cart(c,x,y,s=1,t=0,load='#2A2A31',col='#8A5A33',label=''):
+    """goods wagon heaped with a load, wheels on (x,y)"""
+    c.save();c.translate(x,y);c.scale(s,s)
+    for i,(q,r) in enumerate(((-150,50),(-90,66),(-20,78),(55,70),(125,54),(-50,60),(90,60))): ell(c,q,-215-(i%3)*12,r,r*.8,load)
+    poly(c,[(-230,-215),(230,-215),(200,-80),(-200,-80)],col);text(c,label,0,-148,80,WHITE,14,maxw=340)
+    for q in(-125,125):
+        ell(c,q,-62,62,62,'#5A3820');ell(c,q,-62,44,44,'#D9B98A',5)
+        for k in range(4): a=t*5+k*math.pi/4;line(c,[(q-44*math.cos(a),-62-44*math.sin(a)),(q+44*math.cos(a),-62+44*math.sin(a))],7,'#5A3820')
+    c.restore()
