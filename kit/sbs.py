@@ -267,3 +267,68 @@ def cart(c,x,y,s=1,t=0,load='#2A2A31',col='#8A5A33',label=''):
         ell(c,q,-62,62,62,'#5A3820');ell(c,q,-62,44,44,'#D9B98A',5)
         for k in range(4): a=t*5+k*math.pi/4;line(c,[(q-44*math.cos(a),-62-44*math.sin(a)),(q+44*math.cos(a),-62+44*math.sin(a))],7,'#5A3820')
     c.restore()
+
+# --- props added with story 14 ---
+def gasballoon(c,x,y,r,fill=1.0,a='#D9503F',b='#F6E7C1',t=0,label='',ropes=True,basket=True,sag=0):
+    """gas balloon, envelope centre at (x,y), radius r; fill 1 = full, 0 = limp heap on y+r*1.45"""
+    f=max(.05,fill);by=y+r*1.45;cy=by-(by-y)*f;w=r*(1+.35*(1-f));h=r*1.08*f+r*.12*(1-f)
+    wob=(1-f)*math.sin(t*9)*r*.05
+    def path():
+        c.new_path();c.move_to(x-r*.13,by);c.curve_to(x-r*.35,cy+h*1.0,x-w*1.02,cy+h*.75,x-w,cy);c.curve_to(x-w,cy-h*1.32+wob,x+w,cy-h*1.32-wob,x+w,cy);c.curve_to(x+w*1.02,cy+h*.75,x+r*.35,cy+h*1.0,x+r*.13,by);c.close_path()
+    c.save();path();c.clip();c.set_source_rgb(*rgb(b));c.paint()
+    for k in range(-3,4,2):
+        u0,u1=(k-.5)/3.5,(k+.5)/3.5;c.new_path();c.move_to(x+u0*r*.2,by);c.curve_to(x+u0*w*1.5,cy+h*.7,x+u0*w*1.6,cy-h*.6,x,cy-h*1.05);c.curve_to(x+u1*w*1.6,cy-h*.6,x+u1*w*1.5,cy+h*.7,x+u1*r*.2,by);c.close_path();c.set_source_rgb(*rgb(a));c.fill()
+    c.set_source_rgba(0,0,0,.13);c.new_path();c.arc(x+w*1.0,cy+h*.25,w*.95,0,7);c.fill()
+    c.set_source_rgba(.06,.06,.08,.35);c.set_line_width(max(2,r*.012))
+    for k in range(-6,7): c.new_path();c.move_to(x+k*r*.02,cy-h);c.curve_to(x+k*w*.24,cy-h*.5,x+k*w*.24,cy+h*.5,x+k*r*.03,by);c.stroke()
+    for k in range(-3,4): c.new_path();c.move_to(x-w,cy+k*h*.27);c.curve_to(x-w*.4,cy+k*h*.27+h*.16,x+w*.4,cy+k*h*.27+h*.16,x+w,cy+k*h*.27);c.stroke()
+    c.restore();path();c.set_source_rgb(*INK);c.set_line_width(max(5,r*.035));c.set_line_join(C.LINE_JOIN_ROUND);c.stroke()
+    if label and f>.6: text(c,label,x,cy-h*.02,r*.36,WHITE,r*.07,maxw=w*1.6)
+    if basket:
+        if ropes:
+            for k in(-1,-.35,.35,1): line(c,[(x+k*r*.2,by-r*.02),(x+k*r*.3,by+r*.5)],max(4,r*.025))
+        gbasket(c,x,by+r*.82,r/300)
+def gbasket(c,x,y,s=1,rot=0,burn=0):
+    """wicker car, base centre at (x,y), 200 wide, 110 tall"""
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);poly(c,[(-104,-110),(104,-110),(88,0),(-88,0)],'#B98046' if not burn else '#5A3A28')
+    c.save();c.new_path();[c.line_to(*q) for q in((-104,-110),(104,-110),(88,0),(-88,0))];c.clip()
+    for i in range(4):
+        for k in range(-5,6): line(c,[(k*22+(i%2)*11,-96+i*28),(k*22+(i%2)*11+10,-84+i*28)],5,'#7A4E27' if not burn else '#2A1B14')
+    c.restore();rrect(c,-112,-122,224,22,10,'#8A5A33' if not burn else '#3A261B');c.restore()
+def flames(c,x,y,s=1,t=0):
+    """cartoon fire, base centre at (x,y)"""
+    for col,k in(('#F0652F',1),('#FFB52E',.68),('#FFF0A0',.36)):
+        c.new_path();c.move_to(x-120*s*k,y)
+        for i in range(5):
+            px=x+(-120+i*48+24)*s*k;hh=(150+70*math.sin(t*11+i*2.1)+(60 if i==2 else 0))*s*k
+            c.line_to(px,y-hh);c.line_to(px+24*s*k,y-hh*.42)
+        c.line_to(x+120*s*k,y);c.close_path();fs(c,col,6 if k==1 else 0)
+_CC=('#B5495B','#3E6E9A','#8A6A3C','#4E8060','#6B5A86','#4A4A58','#A8663A');_SK=('#F5CBA7','#EDBd95'.upper(),'#E3B088')
+def crowdface(c,x,y,s,i,t=0,mood='happy',arms=False,bh=170):
+    """cheap bust for crowds, chin near (x,y); bh = how far the body runs down"""
+    b=abs(math.sin(t*(6 if mood=='angry' else 3)+i*1.7))*12*s;y-=b;co=_CC[i%7]
+    c.save();c.translate(x,y);c.scale(s,s)
+    if arms and i%2==0: q=math.sin(t*8+i)*14;limb(c,[(44,60),(70,-10),(62+q,-90)],20,co);ell(c,62+q,-94,15,15,SKIN,5)
+    c.new_path();hw=72+min(46,max(0,bh-170)*.5);c.move_to(-hw,bh);c.line_to(-hw,420 if bh>170 else 170);c.line_to(-72,150);c.curve_to(-74,40,-40,26,0,26);c.curve_to(40,26,74,40,72,150);c.line_to(hw,420 if bh>170 else 170);c.line_to(hw,bh);c.close_path();fs(c,co)
+    if bh>170:
+        line(c,[(0,44),(0,bh)],5);line(c,[(-50,120),(-64,330)],5);line(c,[(50,120),(64,330)],5)
+        for j in range(4): ell(c,14,90+j*62,6,6,'#F0D9A0',3)
+    h=i%4
+    if h==2: ell(c,0,-24,62,62,'#8FB6D6');line(c,[(-30,34),(0,48),(30,34)],9,'#F6F1E6')
+    ell(c,0,-14,44,46,_SK[i%3])
+    if h==0: rrect(c,-34,-128,68,78,6,'#2A2A33');rrect(c,-58,-58,116,15,7,'#2A2A33')
+    elif h==1: ell(c,-4,-50,54,20,'#5C4632')
+    elif h==2: c.new_path();c.arc(0,-30,42,math.pi*1.02,math.pi*1.98);c.close_path();fs(c,'#5B3A21')
+    else: c.new_path();c.arc(0,-46,34,math.pi,2*math.pi);c.close_path();fs(c,'#6E4B33');rrect(c,-52,-52,104,12,6,'#6E4B33')
+    for e in(-15,15): ell(c,e,-16,5,6,INK,0)
+    if mood=='angry': line(c,[(-26,-32),(-8,-25)],6);line(c,[(26,-32),(8,-25)],6);ell(c,0,10,13,10+3*math.sin(t*9+i),'#7A2222',4)
+    elif mood=='happy': c.new_path();c.arc(0,2,13,.2,math.pi-.2);c.set_source_rgb(*INK);c.set_line_width(5);c.stroke()
+    else: line(c,[(-9,12),(9,12)],5)
+    c.restore()
+def crowd(c,y0,rows,t=0,mood='happy',s0=.45,ds=.16,arms=False,seed=0,dx=0):
+    """rows of busts from back (y0) to front, filling the width"""
+    y=y0
+    for r in range(rows):
+        s=s0+ds*r;st=int(150*s);n=W//st+3
+        for i in range(n): crowdface(c,-st+(i+.5*(r%2))*st+dx*s,y,s,(i*5+r*3+seed)%84,t,mood,arms,1500 if r==rows-1 else 170)
+        y+=int(150*s)
