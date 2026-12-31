@@ -332,3 +332,90 @@ def crowd(c,y0,rows,t=0,mood='happy',s0=.45,ds=.16,arms=False,seed=0,dx=0):
         s=s0+ds*r;st=int(150*s);n=W//st+3
         for i in range(n): crowdface(c,-st+(i+.5*(r%2))*st+dx*s,y,s,(i*5+r*3+seed)%84,t,mood,arms,1500 if r==rows-1 else 170)
         y+=int(150*s)
+
+# --- props added with story 15 ---
+def moonland(c,y,t=0,a='#B9B4D6',b='#9A94C2',dx=0,crag=True):
+    """lunar surface from y down, with crags and craters; dx scrolls it"""
+    if crag:
+        for i in range(7):
+            x=(i*230-dx*.5)%1610-230;h=(210,330,150,280,370,190,260)[i];poly(c,[(x-150,y+40),(x-70,y-h*.6),(x-20,y-h),(x+30,y-h*.7),(x+150,y+40)],'#7E78AE' if i%2 else '#8C86BA',7)
+    c.new_path();c.move_to(-20,y+20);c.curve_to(250,y-40,420,y+40,640,y);c.curve_to(820,y-35,960,y+25,W+20,y-10);c.line_to(W+20,H+20);c.line_to(-20,H+20);c.close_path();fs(c,a,8)
+    for i,(cx,cy,r) in enumerate(((140,90,70),(430,190,100),(800,110,80),(980,260,90),(230,330,85),(650,390,110),(60,520,80),(940,560,100))):
+        x=(cx-dx+200)%1500-200;ell(c,x,y+cy,r,r*.32,b,5);c.new_path();c.save();c.translate(x,y+cy+r*.07);c.scale(r*.8,r*.2);c.arc(0,0,1,0,7);c.restore();c.set_source_rgb(*rgb('#837DB0'));c.fill()
+def stars(c,t,n=60,y1=1200,seed=2):
+    r=random.Random(seed)
+    for i in range(n):
+        c.new_path();c.arc(r.uniform(0,W),r.uniform(0,y1),r.uniform(2,5.5),0,7);c.set_source_rgba(1,1,1,.55+.4*math.sin(t*3+i*1.9));c.fill()
+def planet(c,x,y,r):
+    """Earth, seen from the moon"""
+    ell(c,x,y,r,r,'#4B93D6',8);c.save();c.new_path();c.arc(x,y,r-4,0,7);c.clip()
+    for q in(((-.7,-.5),(-.1,-.75),(.1,-.3),(-.2,0),(-.05,.45),(-.35,.7),(-.55,.1)),((.35,-.6),(.95,-.5),(.8,.1),(.55,.5),(.3,.05))): poly(c,[(x+a*r,y+b*r) for a,b in q],'#69B26A',5)
+    c.restore()
+def beaver(c,x,y,s=1,face=1,walk=None,baby=False,arm=None,arm2=None,mouth='smile',blink=False,fur='#9A6236',look=0):
+    """upright tail-less moon beaver, feet at (x,y), about 330 tall"""
+    c.save();c.translate(x,y);c.scale(face*s,s);sw=0 if walk is None else math.sin(walk)*26;by=0 if walk is None else -abs(math.cos(walk))*8
+    for d,o in((-sw,-38),(sw,38)): ell(c,o+d+12,-12,42,17,'#5E3A22',6)
+    c.translate(0,by)
+    if arm2 is None: arm2=(-104,-105)
+    limb(c,[(-62,-165),arm2],28,fur);ell(c,0,-108,98,104,fur,7);ell(c,14,-96,64,76,'#D9A878',0)
+    for ex in(-54,50): ell(c,ex,-306,23,23,fur,6);ell(c,ex,-304,10,10,'#D9A878',0)
+    ell(c,0,-246,80,74,fur,7);ell(c,26,-222,48,36,'#D9A878',5)
+    if mouth=='open': ell(c,31,-192,24,22,'#7A2222',5)
+    rrect(c,16,-205,15,30,3,WHITE,4);rrect(c,31,-205,15,30,3,WHITE,4);ell(c,32,-240,17,12,'#2A1B14',0)
+    for ex in(-8,48):
+        if blink: line(c,[(ex-9,-268),(ex+9,-268)],6)
+        else: ell(c,ex,-268,9,11,INK,0);ell(c,ex+3+look,-272,3,3,WHITE,0)
+    if baby:
+        ell(c,46,-112,54,42,'#F2E3C4',6);ell(c,82,-142,34,32,'#B97B49',6);ell(c,62,-168,10,10,'#B97B49',5);ell(c,102,-166,10,10,'#B97B49',5);ell(c,76,-146,5,6,INK,0);ell(c,98,-146,5,6,INK,0);rrect(c,82,-132,10,12,2,WHITE,3);limb(c,[(56,-168),(18,-108),(84,-88)],28,fur)
+    else:
+        if arm is None: arm=(104,-105)
+        limb(c,[(58,-168),arm],28,fur);ell(c,arm[0],arm[1],15,15,'#5E3A22',5)
+    c.restore()
+def moonhut(c,x,y,s=1,t=0,smoke=True):
+    """domed hut, base centre (x,y)"""
+    c.save();c.translate(x,y);c.scale(s,s)
+    if smoke:
+        for i in range(5): f=(t*.35+i*.2)%1;ell(c,70+math.sin(f*7+i)*18,-300-f*260,18+f*34,16+f*28,'#E9E6F6',4)
+    rrect(c,46,-310,48,110,8,'#6E4628');c.new_path();c.move_to(-190,0);c.curve_to(-180,-330,180,-330,190,0);c.close_path();fs(c,'#A87A4E',8)
+    for r in range(3): 
+        for k in range(-2,3): line(c,[(k*58+(r%2)*26-26,-60-r*66),(k*58+(r%2)*26+14,-68-r*66)],7,'#7A5432')
+    c.new_path();c.move_to(-54,0);c.line_to(-54,-80);c.arc(0,-80,54,math.pi,2*math.pi);c.line_to(54,0);c.close_path();fs(c,'#3A2418',7);c.restore()
+def moongoat(c,x,y,s=1,face=1,t=0):
+    """blue one-horned goat, feet at (x,y)"""
+    c.save();c.translate(x,y);c.scale(face*s,s);B='#6F8FC9'
+    for i,q in enumerate((-86,-48,56,92)): limb(c,[(q,-120),(q+math.sin(t*9+i*1.6)*22,-6)],20,B)
+    line(c,[(-120,-190),(-150,-226)],22);line(c,[(-120,-190),(-150,-226)],10,B);ell(c,0,-160,128,72,B,7);limb(c,[(98,-190),(134,-262)],44,B)
+    ell(c,120,-318,16,34,B,5);poly(c,[(150,-322),(178,-440),(186,-318)],'#F0D27A',6);line(c,[(160,-352),(182,-346)],4);line(c,[(168,-388),(181,-384)],4)
+    ell(c,164,-282,58,40,B,7);ell(c,206,-268,24,22,'#A9BFE4',5);poly(c,[(170,-246),(204,-248),(182,-192)],WHITE,5);ell(c,172,-292,8,9,INK,0);ell(c,214,-272,4,4,INK,0);c.restore()
+def batfolk(c,x,y,s=1,face=1,t=0,fly=False,arm=None,arm2=None,mouth='open',i=0):
+    """original small coppery winged moon person, feet at (x,y), about 330 tall"""
+    K='#C8703A';c.save();c.translate(x,y);c.scale(face*s,s);f=math.sin(t*9+i) if fly else -.55+.06*math.sin(t*2+i)
+    for m in(-1,1):
+        tx,ty=m*(235 if fly else 135),-215-f*(120 if fly else 70)
+        c.new_path();c.move_to(m*30,-200);c.line_to(m*120*(1 if fly else .7),ty-60);c.line_to(tx,ty);c.curve_to(tx-m*20,ty+70,tx-m*60,ty+60,tx-m*70,ty+110);c.curve_to(tx-m*100,ty+80,m*80,-110,m*30,-90);c.close_path();fs(c,'#E3A46F',7);line(c,[(m*30,-195),(tx-m*70,ty+105)],5)
+    for o in(-24,24): limb(c,[(o,-90),(o+(math.sin(t*4+o)*10 if fly else 0),-10)],26,K);ell(c,o+9,-7,24,12,'#8A4A24',5)
+    ell(c,0,-145,54,74,K,7);ell(c,0,-140,30,46,'#E3A46F',0)
+    if arm is None: arm=(96,-250)
+    if arm2 is None: arm2=(-92,-130)
+    for a,o in((arm2,-40),(arm,40)): limb(c,[(o,-190),a],22,K);ell(c,a[0],a[1],13,13,'#E8BC92',5)
+    for m in(-1,1): ell(c,m*50,-262,15,20,'#E8BC92',5)
+    ell(c,0,-265,56,56,K,7);ell(c,10,-256,40,40,'#E8BC92',5)
+    for ex in(0,30): ell(c,ex,-266,6,8,INK,0)
+    if mouth=='open': ell(c,16,-236,10,7+5*abs(math.sin(t*8+i)),'#7A2222',4)
+    else: c.new_path();c.arc(16,-246,13,.2,math.pi-.2);c.set_source_rgb(*INK);c.set_line_width(5);c.stroke()
+    c.restore()
+def bigscope(c,x,y,s=1,ang=-.7,col='#C9983F'):
+    """giant telescope on a timber frame, base centre (x,y)"""
+    c.save();c.translate(x,y);c.scale(s,s)
+    for a,b in((-170,-20),(170,20)): line(c,[(a,0),(b,-330)],34);line(c,[(a,0),(b,-330)],20,'#7A4A2A')
+    line(c,[(-108,-120),(108,-120)],28);line(c,[(-108,-120),(108,-120)],15,'#7A4A2A')
+    c.translate(0,-330);c.rotate(ang);rrect(c,-250,-52,320,104,12,'#A87A2F',8);rrect(c,40,-72,330,144,12,col,8);rrect(c,350,-88,46,176,12,'#E9C04A',8);rrect(c,-300,-30,60,60,10,'#5A5866',7);rrect(c,60,-72,22,144,4,'#E9C04A',5);ell(c,396,0,16,80,'#CFE6EC',7);c.restore()
+def gazette(c,x,y,w,h,title,head,rot=0,scale=1,art=None):
+    """newspaper front page centred at (x,y); art(c) draws in a box centred at 0,0"""
+    if scale<=0:return
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(scale,scale);rrect(c,-w/2+14,-h/2+14,w,h,8,'#CDBFA2',7);rrect(c,-w/2,-h/2,w,h,8,'#F8F1DD',9)
+    text(c,title,0,-h*.41,h*.115,'#17171C',0,maxw=w*.86);line(c,[(-w*.44,-h*.335),(w*.44,-h*.335)],6);line(c,[(-w*.44,-h*.32),(w*.44,-h*.32)],3);text(c,head,0,-h*.24,h*.1,'#8E2A22',0,maxw=w*.86)
+    for k in range(3):
+        for j in range(5): line(c,[(-w*.43+k*w*.3,h*.24+j*h*.045),(-w*.43+k*w*.3+w*(.25 if j<4 else .15),h*.24+j*h*.045)],6,'#B7AC92')
+    if art: c.save();c.rectangle(-w*.43,-h*.16,w*.86,h*.36);c.clip_preserve();c.set_source_rgb(*rgb('#3A376A'));c.fill();art(c);c.restore();c.rectangle(-w*.43,-h*.16,w*.86,h*.36);fs(c,None,6)
+    c.restore()
