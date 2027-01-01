@@ -419,3 +419,82 @@ def gazette(c,x,y,w,h,title,head,rot=0,scale=1,art=None):
         for j in range(5): line(c,[(-w*.43+k*w*.3,h*.24+j*h*.045),(-w*.43+k*w*.3+w*(.25 if j<4 else .15),h*.24+j*h*.045)],6,'#B7AC92')
     if art: c.save();c.rectangle(-w*.43,-h*.16,w*.86,h*.36);c.clip_preserve();c.set_source_rgb(*rgb('#3A376A'));c.fill();art(c);c.restore();c.rectangle(-w*.43,-h*.16,w*.86,h*.36);fs(c,None,6)
     c.restore()
+
+# --- props added with story 16 ---
+def flag(c,x,y,w,h,kind='us',t=0,amp=.07):
+    """waving flag, hoist top-left at (x,y); kind 'us' or 'uk'"""
+    n=24;o=lambda u:math.sin(u*6.5-t*6)*h*amp*min(1,u*3)
+    for i in range(n):
+        u=i/n;c.save();c.translate(0,o(u+.5/n));c.rectangle(x+u*w,y,min(w*(1-u),2*w/n),h);c.clip();c.translate(x,y)
+        if kind=='us':
+            for k in range(13): c.rectangle(0,k*h/13,w,h/13+.6);c.set_source_rgb(*rgb('#C8373B' if k%2==0 else '#FFFFFF'));c.fill()
+            c.rectangle(0,0,w*.42,h*7/13);c.set_source_rgb(*rgb('#2C3F7A'));c.fill();c.set_source_rgb(1,1,1)
+            for r in range(5):
+                for k in range(6): c.new_path();c.arc(w*(.045+k*.066),h*(.06+r*.105),max(1.2,h*.02),0,7);c.fill()
+        else:
+            c.rectangle(0,0,w,h);c.set_source_rgb(*rgb('#2C3F7A'));c.fill()
+            for col,q in(('#FFFFFF',.2),('#C8373B',.075)):
+                for a,b in(((0,0),(w,h)),((0,h),(w,0))): c.new_path();c.move_to(*a);c.line_to(*b);c.set_source_rgb(*rgb(col));c.set_line_width(h*q);c.stroke()
+            for col,q in(('#FFFFFF',.32),('#C8373B',.19)): c.set_source_rgb(*rgb(col));c.rectangle(0,h/2-h*q/2,w,h*q);c.rectangle(w/2-h*q/2,0,h*q,h);c.fill()
+        c.restore()
+    c.new_path();[c.line_to(x+w*i/n,y+o(i/n)) for i in range(n+1)];[c.line_to(x+w*i/n,y+h+o(i/n)) for i in range(n,-1,-1)];c.close_path();fs(c,None,max(4,h*.035))
+def pole(c,x,y,h,w,kind,t=0,fh=None):
+    """flagpole, foot at (x,y), flag w wide flies right"""
+    line(c,[(x,y),(x,y-h)],20);line(c,[(x,y),(x,y-h)],9,'#D9C8A0');ell(c,x,y-h,11,11,YEL,5);flag(c,x+6,y-h+14,w,fh or w*.6,kind,t)
+def pig(c,x,y,s=1,face=1,t=0,walk=None,mouth='smile',dig=0,blink=False,potato=False,look=0,col='#514B5C'):
+    """black Berkshire-style boar with white socks and snout, feet at (x,y), about 300 wide, 230 tall"""
+    c.save();c.translate(x,y);c.scale(face*s,s);d2='#3F3A49';f=walk if walk is not None else 0
+    for i,q in enumerate((-82,-48,46,84)):
+        o=0 if walk is None else math.sin(f+i*1.7)*22
+        limb(c,[(q,-80),(q+o,-20)],30,col if i%2 else d2);rrect(c,q+o-19,-26,38,26,6,'#F3EDE6',5)
+    c.new_path();c.move_to(-138,-140);c.curve_to(-190,-150,-186,-206,-158,-196);c.curve_to(-136,-186,-160,-160,-178,-178);c.set_source_rgb(*INK);c.set_line_width(17);c.stroke_preserve();c.set_source_rgb(*rgb(col));c.set_line_width(7);c.stroke()
+    ell(c,-10,-128,138,88,col,8)
+    for i in range(7): a=-2.3+i*.27;line(c,[(-10+138*math.cos(a),-128+88*math.sin(a)),(-22+150*math.cos(a),-128+106*math.sin(a))],7)
+    c.translate(112,-150);c.rotate(dig);b=math.sin(t*14)*3
+    poly(c,[(-46,-52),(-64,-108),(-6,-70)],d2,7);ell(c,0,0,76,68,col,8);poly(c,[(8,-58),(34,-116),(50,-44)],col,7)
+    ell(c,64,18,36,32,'#F3D9D2',7);ell(c,56,18,6,9,INK,0);ell(c,76,18,6,9,INK,0)
+    for ex in(8,42):
+        if blink: line(c,[(ex-9,-20),(ex+9,-20)],6,WHITE)
+        else: ell(c,ex,-20,13,14,WHITE,4);ell(c,ex+3+look,-19,6,7,INK,0)
+    if mouth=='smile': c.new_path();c.arc(36,40,22,.15,math.pi-.5);c.set_source_rgb(*INK);c.set_line_width(7);c.stroke()
+    elif mouth=='open': ell(c,38,52,20,15+b,'#7A2222',6)
+    if potato: spud(c,64,58+b,.9,.3)
+    c.restore()
+def spud(c,x,y,s=1,rot=0):
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);ell(c,0,0,34,25,'#D2A262',6);[ell(c,a,b,3.5,3.5,'#8A6232',0) for a,b in((-14,-5),(6,7),(14,-9))];c.restore()
+def spudplant(c,x,y,s=1,t=0):
+    c.save();c.translate(x,y);c.scale(s,s);ell(c,0,4,74,22,'#6B452B',6)
+    for i,a in enumerate((-1.1,-.55,0,.55,1.1)):
+        a+=math.sin(t*2+i)*.05;px,py=84*math.sin(a),-92*math.cos(a)+6;line(c,[(0,0),(px,py)],13);line(c,[(0,0),(px,py)],6,'#4E8B3F')
+        for k in(.6,1): ell(c,px*k,py*k,23,17,'#63A84E',5)
+    ell(c,8,-96,10,10,WHITE,4);c.restore()
+def cannon(c,x,y,s=1,face=1,recoil=0):
+    """field gun, wheel on (x,y), points toward face"""
+    c.save();c.translate(x-face*recoil*40,y);c.scale(face*s,s);line(c,[(-10,-62),(-165,-8)],34);line(c,[(-10,-62),(-165,-8)],20,'#7A4A2A')
+    c.save();c.translate(0,-96);c.rotate(-.14);poly(c,[(-88,-36),(150,-25),(150,25),(-88,36)],'#4B4F5A',8);ell(c,-92,0,20,34,'#4B4F5A',7);rrect(c,138,-33,26,66,6,'#5F6470',7);c.restore()
+    ell(c,0,-62,62,62,'#5A3820',7);ell(c,0,-62,45,45,'#D9B98A',5)
+    for k in range(4): a=k*math.pi/4+.3;line(c,[(-45*math.cos(a),-62-45*math.sin(a)),(45*math.cos(a),-62+45*math.sin(a))],8,'#5A3820')
+    ell(c,0,-62,12,12,'#9AA0AC',5);c.restore()
+def warship(c,x,y,s=1,face=1,t=0,guns=6,kind='uk'):
+    """three-masted steam frigate, waterline centre (x,y), about 460 long"""
+    c.save();c.translate(x,y);c.scale(face*s,s);c.rotate(math.sin(t*1.7+x)*.018)
+    for m,h in((-130,330),(10,390),(140,320)):
+        line(c,[(m,-70),(m,-h)],14);line(c,[(m,-70),(m,-h)],6,'#9A6B3C')
+        for k,(yy,w) in enumerate(((.38,74),(.62,60),(.84,42))):
+            yy=-h*yy-20;nx=w*.86;c.new_path();c.move_to(m-w,yy-34);c.line_to(m+w,yy-34);c.curve_to(m+w+14,yy,m+w+8,yy+20,m+w,yy+36);c.line_to(m-w,yy+36);c.curve_to(m-w+14,yy+20,m-w+18,yy,m-w,yy-34);c.close_path();fs(c,'#F8F1DD',6)
+    rrect(c,-64,-150,38,90,6,'#2A2A33',6)
+    for i in range(3): f=(t*.4+i/3)%1;ell(c,-50-f*110,-170-f*90,14+f*26,12+f*20,'#6A6673',4)
+    c.new_path();c.move_to(-236,-96);c.line_to(236,-84);c.line_to(300,-118);c.line_to(216,12);c.line_to(-206,12);c.close_path();fs(c,'#2F2B38',8);poly(c,[(-231,-74),(246,-64),(236,-34),(-222,-40)],'#F3EDE0',5)
+    for i in range(guns): gx=-190+i*380/(guns-1);c.rectangle(gx-11,-66,22,22);fs(c,'#17171C',0);line(c,[(gx,-54),(gx,-40)],12,'#17171C')
+    c.restore();flag(c,x-face*s*236-(0 if face<0 else s*84),y-s*178,s*84,s*52,kind,t);line(c,[(x-face*s*236,y-s*92),(x-face*s*236,y-s*184)],7*s+2)
+def waves(c,y,col,t=0,amp=12,wl=120,sp=60):
+    c.new_path();c.move_to(-20,H+20);[c.line_to(x,y+math.sin((x+t*sp)/wl*2*math.pi)*amp) for x in range(-20,W+40,12)];c.line_to(W+20,H+20);c.close_path();fs(c,col,7)
+def tent(c,x,y,s=1,col='#F3EAD3'):
+    c.save();c.translate(x,y);c.scale(s,s);poly(c,[(-130,0),(0,-190),(130,0)],col,8);poly(c,[(-38,0),(0,-130),(38,0)],'#5A4A3A',6);line(c,[(0,-190),(0,-212)],9);c.restore()
+def soldier(c,x,y,s=1,face=1,side='us',bob=0,**k):
+    """1860s infantryman: 'us' blue with kepi, 'uk' red with round forage cap"""
+    us=side=='us';person(c,x,y,s,face,coat='#2F4A86' if us else '#C23B34',legs='#7F9BC4' if us else '#2A2F45',hat='short',trim=YEL if us else '#F6F1E6',bob=bob,**k)
+    c.save();c.translate(x,y-bob*s);c.scale(face*s,s)
+    if us: poly(c,[(-56,-402),(-44,-462),(36,-452),(60,-402)],'#22356A',6);rrect(c,40,-412,52,14,6,'#17171C',4);line(c,[(-54,-408),(58,-408)],6,YEL)
+    else: rrect(c,-58,-446,116,46,14,'#22283F',6);line(c,[(-54,-412),(54,-412)],9,'#C23B34');ell(c,0,-450,11,8,'#C23B34',4)
+    c.restore()
