@@ -8,5 +8,6 @@
  {"n":13,"story":"Berners Street hoax 1810","type":"short","file":"videos/13-berners-street-hoax.mp4","time":"2026-12-29T14:00 America/Chicago"},
  {"n":14,"story":"Leicester balloon riot 1864","type":"short","file":"videos/14-balloon-riot.mp4","time":"2026-12-30T14:00 America/Chicago","note":"scheduled but NOT published: Metricool Free monthly YouTube limit"},
  {"n":15,"story":"Great Moon Hoax 1835","type":"short","file":"videos/15-moon-hoax.mp4","time":"2026-12-31T14:00 America/Chicago","note":"scheduled but NOT published: Metricool Free monthly YouTube limit"},
- {"n":16,"story":"Pig War, San Juan Island 1859","type":"short","file":"videos/16-pig-war.mp4","time":"2027-01-01T14:00 America/Chicago"}
+ {"n":16,"story":"Pig War, San Juan Island 1859","type":"short","file":"videos/16-pig-war.mp4","time":"2027-01-01T14:00 America/Chicago"},
+ {"n":17,"story":"Mechanical Turk chess automaton 1770 and Poe 1836","type":"short","file":"videos/17-chess-robot.mp4","time":"2027-01-02T14:00 America/Chicago","length_s":32.8,"spoken_lines":13,"hook":"object plus impossible claim","cta":"none (next comparable Short: try one)","angle":"Poe's own 1836 argument checked against the 1857 insider account"}
 ]

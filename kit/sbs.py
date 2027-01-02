@@ -498,3 +498,64 @@ def soldier(c,x,y,s=1,face=1,side='us',bob=0,**k):
     if us: poly(c,[(-56,-402),(-44,-462),(36,-452),(60,-402)],'#22356A',6);rrect(c,40,-412,52,14,6,'#17171C',4);line(c,[(-54,-408),(58,-408)],6,YEL)
     else: rrect(c,-58,-446,116,46,14,'#22283F',6);line(c,[(-54,-412),(54,-412)],9,'#C23B34');ell(c,0,-450,11,8,'#C23B34',4)
     c.restore()
+
+# --- props added with story 17 ---
+def gear(c,x,y,r,n,a,col='#D9A93F',lw=6):
+    p=[]
+    for i in range(n):
+        for d,q in((-.3,.84),(-.2,1.06),(.2,1.06),(.3,.84)): an=a+(i+d)*2*math.pi/n;p.append((x+r*q*math.cos(an),y+r*q*math.sin(an)))
+    poly(c,p,col,lw);ell(c,x,y,r*.52,r*.52,None,lw);[line(c,[(x,y),(x+r*.52*math.cos(a+k*2.094),y+r*.52*math.sin(a+k*2.094))],lw+2) for k in range(3)];ell(c,x,y,r*.16,r*.16,'#7A5A20',lw-1)
+def chessman(c,x,y,s,kind='pawn',col='#F3E4C4',rot=0):
+    """chess piece, foot centre at (x,y); pawn about 90 tall, king about 170"""
+    c.save();c.translate(x,y);c.rotate(rot);c.scale(s,s);h={'pawn':58,'rook':84,'bishop':96,'king':118}[kind]
+    poly(c,[(-22,-14),(22,-14),(13,-h),(-13,-h)],col,5);rrect(c,-32,-20,64,20,7,col,5);rrect(c,-21,-h-6,42,13,6,col,5)
+    if kind=='pawn': ell(c,0,-h-20,19,19,col,5)
+    elif kind=='rook': poly(c,[(-26,-h-4),(-26,-h-44),(-12,-h-44),(-12,-h-32),(-5,-h-32),(-5,-h-44),(7,-h-44),(7,-h-32),(13,-h-32),(13,-h-44),(26,-h-44),(26,-h-4)],col,5)
+    elif kind=='bishop': ell(c,0,-h-28,18,27,col,5);line(c,[(2,-h-36),(12,-h-22)],5);ell(c,0,-h-58,6,6,col,4)
+    else: poly(c,[(-18,-h-4),(-30,-h-38),(30,-h-38),(18,-h-4)],col,5);line(c,[(0,-h-40),(0,-h-64)],15);line(c,[(-11,-h-54),(11,-h-54)],15);line(c,[(0,-h-40),(0,-h-64)],6,col);line(c,[(-11,-h-54),(11,-h-54)],6,col)
+    c.restore()
+def chessdummy(c,x,y,s=1,hand=(190,-40),t=0,look=0,hold=None,rest=True):
+    """original jointed wooden chess automaton, waist at (x,y), about 470 tall; hand = playing hand (viewer's right)"""
+    W1='#D9A066';c.save();c.translate(x,y);c.scale(s,s)
+    poly(c,[(-150,10),(-128,-170),(-70,-226),(70,-226),(128,-170),(150,10)],'#2F7F86',8);poly(c,[(-44,-228),(44,-228),(26,10),(-26,10)],'#F6EBD2',6)
+    for m in(-1,1): line(c,[(m*48,-226),(m*32,8)],32);line(c,[(m*48,-226),(m*32,8)],20,'#F3E4C4')
+    for i in range(4): ell(c,0,-176+i*46,7,7,YEL,4)
+    if rest: limb(c,[(-112,-168),(-176,-70),(-96,-14)],48,'#2F7F86');ell(c,-82,-12,25,20,W1,6)
+    ex,ey=(112+hand[0])/2+46,(-168+hand[1])/2+26;limb(c,[(112,-168),(ex,ey),hand],48,'#2F7F86');ell(c,ex,ey,15,15,YEL,5)
+    if hold: chessman(c,hand[0]+4,hand[1]+78,.8,hold,'#F3E4C4')
+    for k in range(3): ell(c,hand[0]-16+k*16,hand[1]+20,10,20,W1,5)
+    ell(c,hand[0],hand[1]+2,30,24,W1,6)
+    c.translate(0,-226);c.rotate(look*.06);rrect(c,-24,-26,48,40,8,'#B97F48',6);ell(c,0,-92,70,80,W1,8)
+    line(c,[(-40,-50),(-36,-22)],5);line(c,[(40,-50),(36,-22)],5)
+    for m in(-1,1): ell(c,m*26,-98,15,16,WHITE,5);ell(c,m*26+look*6,-98,7,8,INK,0);line(c,[(m*42,-126),(m*12,-120)],9)
+    poly(c,[(-8,-88),(8,-88),(13,-66),(-13,-66)],'#C98F55',5)
+    c.new_path();c.move_to(0,-62);c.curve_to(30,-70,52,-54,66,-66);c.curve_to(54,-36,24,-40,0,-50);c.curve_to(-24,-40,-54,-36,-66,-66);c.curve_to(-52,-54,-30,-70,0,-62);c.close_path();fs(c,'#3A2A22',5);line(c,[(-16,-32),(16,-32)],6)
+    ell(c,0,-158,96,46,'#F6F1E6',8);ell(c,0,-192,68,38,'#F6F1E6',8);[line(c,[(-80+i*44,-142),(-46+i*40,-190)],5) for i in range(4)];ell(c,0,-164,15,18,RED,5);poly(c,[(-7,-182),(-22,-256),(0,-286),(22,-256),(7,-182)],RED,6);c.restore()
+def chesscab(c,x,y,w=800,h=400,l=0,r=0,t=0,inside=None,col='#9A5B33',glow=0):
+    """chess-player cabinet, top-left at (x,y). l opens the clockwork door (left third), r the double doors; inside(c) draws in the open body"""
+    a=w*.34;dh=h-96;c.rectangle(x,y,w,h);fs(c,'#3A2418',9)
+    c.save();c.rectangle(x+14,y+14,w-28,dh-8);c.clip();c.rectangle(x,y,w,h);c.set_source_rgb(*rgb('#6B4A2E' if glow else '#4A3022'));c.fill()
+    if inside: inside(c)
+    for gx,gy,gr,n,k in((.10,.30,62,10,1),(.235,.56,56,9,-1.1),(.09,.78,46,8,1.3),(.25,.20,38,7,-1.6)): gear(c,x+w*gx,y+dh*gy,gr*w/800,n,t*k*1.3,'#D9A93F' if gr>50 else '#C98A4A',5)
+    c.restore();line(c,[(x+a,y+10),(x+a,y+dh)],16);line(c,[(x+a,y+10),(x+a,y+dh)],6,col)
+    def door(hx,wd,o,side):
+        k=math.cos(min(1,o)*math.pi*.62);e=hx+side*wd*k;sk=math.sin(min(1,o)*math.pi)*.0+abs(1-k)*16;poly(c,[(hx,y+12),(e,y+12-sk),(e,y+dh+sk),(hx,y+dh)],col,7)
+        if abs(k)>.3: f=hx+side*wd*k*.14;g=hx+side*wd*k*.86;poly(c,[(f,y+44),(g,y+44),(g,y+dh-32),(f,y+dh-32)],'#B5713F' if k>0 else '#7A4628',5);ell(c,hx+side*wd*k*.93,y+dh/2,8,8,YEL,4)
+    door(x+10,a-16,l,1);hw=(w-a-20)/2;door(x+a+8,hw,r,1);door(x+w-10,hw,r,-1)
+    c.rectangle(x,y+dh+6,w,h-dh-6);fs(c,col,8);rrect(c,x+34,y+dh+22,w-68,h-dh-40,8,'#B5713F',6);[ell(c,x+w*q,y+dh+6+(h-dh-6)/2,11,11,YEL,5) for q in(.3,.7)]
+    rrect(c,x-26,y-26,w+52,34,10,'#B5713F',8);[rrect(c,x+w*q-22,y+h,44,34,8,'#6E4628',7) for q in(.06,.94)]
+def chessplayer(c,x,y,s=1,face=1,hand=(120,-150),candle=True,t=0,hand2=(70,-40),mouth='flat'):
+    """hidden operator folded up on a low seat; seat centre at (x,y), about 300 tall"""
+    c.save();c.translate(x,y);c.scale(face*s,s);rrect(c,-62,-10,124,26,8,RED,6)
+    limb(c,[(0,-34),(112,-62),(104,18)],38,'#4B5A78');ell(c,118,20,32,14,'#1B1718',5)
+    poly(c,[(-54,-16),(-48,-150),(-10,-176),(40,-166),(46,-16)],'#E9E2D2',7);poly(c,[(-54,-16),(-48,-150),(-22,-170),(-6,-16)],'#B5495B',6);poly(c,[(26,-16),(22,-168),(40,-164),(46,-16)],'#B5495B',6)
+    limb(c,[(-20,-140),(20,-84),hand2],28,'#E9E2D2');ell(c,hand2[0],hand2[1],15,15,SKIN,5)
+    ell(c,10,-222,54,54,SKIN,7);c.new_path();c.arc(6,-230,56,math.pi*.94,math.pi*1.86);c.close_path();fs(c,'#7A4A22',6);ell(c,-32,-214,20,30,'#7A4A22',5)
+    for e in(20,46): ell(c,e,-226,6,8,INK,0)
+    if mouth=='smile': c.new_path();c.arc(32,-206,14,.2,math.pi-.2);c.set_source_rgb(*INK);c.set_line_width(5);c.stroke()
+    else: line(c,[(22,-196),(46,-196)],5)
+    limb(c,[(14,-146),((14+hand[0])/2+6,(-146+hand[1])/2+30),hand],28,'#E9E2D2');ell(c,hand[0],hand[1],16,16,SKIN,5);c.restore()
+def candleflame(c,x,y,s=1,t=0):
+    f=math.sin(t*13)*3+math.sin(t*7.3)*3
+    g=C.RadialGradient(x,y-72*s,8,x,y-72*s,190*s);g.add_color_stop_rgba(0,1,.85,.4,.6);g.add_color_stop_rgba(1,1,.7,.2,0);c.set_source(g);c.new_path();c.arc(x,y-72*s,190*s,0,7);c.fill()
+    rrect(c,x-11*s,y-56*s,22*s,56*s,5*s,'#FFF6DF',5);rrect(c,x-28*s,y-6*s,56*s,14*s,6*s,'#C9983F',5);c.new_path();c.move_to(x-12*s,y-64*s);c.curve_to(x-18*s,y-88*s,x+f*s,y-92*s,x+f*s,y-118*s);c.curve_to(x+10*s,y-92*s,x+18*s,y-84*s,x+12*s,y-64*s);c.close_path();fs(c,'#FFB52E',5)
